@@ -78,8 +78,33 @@ export default function LoginPage() {
         </form>
         
         <div className="mt-6 p-4 bg-blue-50 rounded-md">
-          <p className="text-sm text-gray-600 text-center">
-            Demo: Buat akun melalui Supabase Dashboard
+          <p className="text-sm font-medium text-gray-700 text-center mb-3">
+            Contoh akun demo (buat di Supabase Dashboard):
+          </p>
+          <div className="grid gap-3 text-sm text-gray-700">
+            <div className="grid grid-cols-3 gap-2 px-3 py-2 bg-white rounded-md shadow-sm">
+              <span className="font-semibold">Role</span>
+              <span className="font-semibold">Email</span>
+              <span className="font-semibold">Password</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50 rounded-md">
+              <span>Admin</span>
+              <span>admin@example.com</span>
+              <span>password123</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50 rounded-md">
+              <span>Kasir</span>
+              <span>kasir@example.com</span>
+              <span>password123</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-3 py-2 bg-slate-50 rounded-md">
+              <span>Manajer</span>
+              <span>manajer@example.com</span>
+              <span>password123</span>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 text-center mt-4">
+            Catatan: Buat akun ini di Supabase Auth dan tambahkan data pengguna di tabel `users` dengan role yang sesuai.
           </p>
         </div>
       </div>

@@ -125,6 +125,7 @@ export default function POSPage() {
       const subtotal = getSubtotal()
       const taxAmount = getTaxAmount(taxRate)
       const totalAmount = getTotal(taxRate)
+      const invoiceNumber = `INV-${Date.now()}`
       
       const saleData = {
         userId: user?.id,
@@ -148,12 +149,88 @@ export default function POSPage() {
         status: 'completed'
       }
       
-      const { data, error } = await supabase.functions.invoke('process-sale', {
-        body: saleData
-      })
-      
-      if (error) throw error
-      return data
+      try {
+        const { data, error } = await supabase.functions.invoke('process-sale', {
+          body: saleData
+        })
+        if (!error && data?.data) {
+          return data
+        }
+      } catch {
+        // Fallback to direct client-side database transaction
+      }
+
+      // Direct fallback
+      // 1. Insert into sales
+      const { data: saleRecord, error: saleError } = await supabase
+        .from('sales')
+        .insert({
+          invoice_number: invoiceNumber,
+          user_id: user?.id,
+          cash_session_id: cashSession?.id || null,
+          sale_date: new Date().toISOString(),
+          subtotal,
+          discount_amount: discountAmount,
+          discount_percent: discountPercent,
+          tax_amount: taxAmount,
+          total_amount: totalAmount,
+          payment_method: paymentMethod,
+          payment_amount: paymentAmount,
+          change_amount: Math.max(0, paymentAmount - totalAmount),
+          status: 'completed'
+        })
+        .select()
+        .single()
+
+      if (saleError) throw saleError
+
+      // 2. Insert sale items
+      const saleItemsData = items.map(item => ({
+        sale_id: saleRecord.id,
+        product_id: item.product.id,
+        product_name: item.product.name,
+        quantity: item.quantity,
+        unit_price: item.product.selling_price,
+        discount_amount: item.discount,
+        subtotal: item.subtotal
+      }))
+
+      const { error: itemsError } = await supabase
+        .from('sale_items')
+        .insert(saleItemsData)
+
+      if (itemsError) throw itemsError
+
+      // 3. Update stock and record stock movements
+      for (const item of items) {
+        const currentStock = Number(item.product.stock_quantity) || 0
+        const newStock = Math.max(0, currentStock - item.quantity)
+
+        await supabase
+          .from('products')
+          .update({ stock_quantity: newStock })
+          .eq('id', item.product.id)
+
+        await supabase
+          .from('stock_movements')
+          .insert({
+            product_id: item.product.id,
+            movement_type: 'sale',
+            reference_id: saleRecord.id,
+            quantity: -item.quantity,
+            stock_before: currentStock,
+            stock_after: newStock,
+            notes: `Penjualan ${invoiceNumber}`,
+            created_by: user?.id || null
+          })
+      }
+
+      return {
+        data: {
+          invoiceNumber,
+          saleId: saleRecord.id
+        }
+      }
     },
     onSuccess: (data) => {
       // Prepare transaction data for receipt

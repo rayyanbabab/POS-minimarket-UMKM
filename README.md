@@ -98,6 +98,13 @@ pnpm build
 3. Database schema sudah tersedia di folder `supabase/migrations/`
 4. Edge functions akan di-deploy otomatis
 
+### Contoh akun demo
+Buat akun ini di Supabase Auth, lalu tambah data pengguna di tabel `users` dengan field `role`.
+
+- **Admin**: `admin@example.com` / `password123`
+- **Kasir**: `kasir@example.com` / `password123`
+- **Manajer**: `manajer@example.com` / `password123`
+
 ## 📄 License
 
 MIT License - lihat file [LICENSE](LICENSE) untuk detail.

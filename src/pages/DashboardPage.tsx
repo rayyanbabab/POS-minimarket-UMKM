@@ -7,9 +7,50 @@ export default function DashboardPage() {
   const { data: metrics, isLoading } = useQuery<DashboardMetrics>({
     queryKey: ['dashboard-metrics'],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke('get-dashboard-metrics')
-      if (error) throw error
-      return data.data
+      try {
+        const { data, error } = await supabase.functions.invoke('get-dashboard-metrics')
+        if (!error && data?.data) {
+          return data.data
+        }
+      } catch {
+        // Fallback to direct client-side query
+      }
+
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const todayIso = today.toISOString()
+
+      const { data: salesToday } = await supabase
+        .from('sales')
+        .select('total_amount, id')
+        .gte('sale_date', todayIso)
+        .eq('status', 'completed')
+
+      const totalSalesToday = (salesToday || []).reduce((sum, s) => sum + (Number(s.total_amount) || 0), 0)
+      const transactionCount = (salesToday || []).length
+      const averageTransaction = transactionCount > 0 ? Math.round(totalSalesToday / transactionCount) : 0
+
+      const { data: allProducts } = await supabase
+        .from('products')
+        .select('*')
+        .eq('is_active', true)
+
+      const productsList = allProducts || []
+      const lowStockProducts = productsList.filter(p => Number(p.stock_quantity) <= Number(p.min_stock))
+
+      return {
+        salesMetrics: {
+          totalSalesToday,
+          transactionCount,
+          averageTransaction
+        },
+        lowStockProducts,
+        topProducts: [],
+        inventoryMetrics: {
+          totalProducts: productsList.length,
+          lowStockCount: lowStockProducts.length
+        }
+      }
     },
     refetchInterval: 30000, // Refresh every 30 seconds
   })
